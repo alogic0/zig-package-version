@@ -245,6 +245,8 @@ fn writeAtomic(init: std.process.Init, path: []const u8, contents: []const u8) !
     });
     defer atomic.deinit(init.io);
     try atomic.file.writeStreamingAll(init.io, contents);
+    // File creation applies umask; restore the original bits before publication.
+    try atomic.file.setPermissions(init.io, permissions);
     try atomic.replace(init.io);
 }
 

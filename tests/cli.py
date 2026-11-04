@@ -39,9 +39,9 @@ class VersionCli(unittest.TestCase):
                             stat.S_IMODE((self.root / p["path"]).stat().st_mode))
                 for p in self.config["files"] if (self.root / p["path"]).is_file()}
 
-    def run_cli(self, *args):
+    def run_cli(self, *args, umask=-1):
         return subprocess.run([str(BINARY), "--config", "versions.json", *args],
-                              cwd=self.root, capture_output=True, timeout=15)
+                              cwd=self.root, capture_output=True, timeout=15, umask=umask)
 
     def assert_failure_without_writes(self, args, diagnostic=None):
         before = self.snapshot()
@@ -76,6 +76,25 @@ class VersionCli(unittest.TestCase):
             self.assertEqual((result.returncode, result.stdout, result.stderr),
                              (0, b"package version synchronized at 1.2.3\n", b""))
             self.assertEqual(self.snapshot(), before)
+
+    def test_restrictive_umask_preserves_permissions_on_set_and_rollback(self):
+        for spec in self.config["files"]:
+            (self.root / spec["path"]).chmod(0o664)
+        result = self.run_cli("set", "1.2.4", umask=0o077)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(all(mode == 0o664 for _, mode in self.snapshot().values()), self.snapshot())
+        if os.geteuid() == 0:
+            self.skipTest("rollback permission failure requires a non-root process")
+        before = self.snapshot()
+        directory = self.root / "docs"
+        directory.chmod(0o555)
+        try:
+            result = self.run_cli("set", "1.2.5", umask=0o077)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(b"earlier writes were rolled back", result.stderr)
+            self.assertEqual(self.snapshot(), before)
+        finally:
+            directory.chmod(0o755)
 
     def test_mismatch_reports_once_per_file_and_set_repairs(self):
         path = self.root / "docs/releases.txt"

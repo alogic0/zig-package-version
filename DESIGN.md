@@ -28,6 +28,10 @@ filesystem snapshot. Use one updater in an otherwise stable source tree.
 Paths can traverse parent symlinks, so use a trusted configuration and tree.
 Owner/group, hard-link identity and extended metadata are not preserved by a
 replacement. Tests exercise bytes, ordinary permission bits and failure paths.
+The inherited writer allowed umask to strip original permission bits. Explicit
+permission restoration after writing and before rename fixes this for updates
+and rollback; a regression fails on the original engine and the extraction
+baseline with mode 0664 and umask 077.
 
 Extracted slices borrow source storage. Replacement returns a new allocator-owned
 buffer; release it with that allocator. run owns its loaded/prepared buffers,

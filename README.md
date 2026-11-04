@@ -54,3 +54,5 @@ SHA256SUMS, copy the archive to vendor/, run `zig fetch vendor/ARCHIVE.tar.gz`,
 compare the printed hash with PACKAGE_INFO.json and pin that hash plus the
 relative `file:vendor/ARCHIVE.tar.gz` URL in build.zig.zon. Test the actual
 consumer from an empty global cache. Direct fetch uses a filesystem path.
+The public source also carries the complete MIT notice so consumers that take
+the source file alone retain its license. See RELEASING.md for preparation.

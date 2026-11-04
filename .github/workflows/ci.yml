@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        optimize: [Debug, ReleaseSafe]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
+        with:
+          version: 0.17.0
+      - name: Compiler and formatting
+        run: |
+          test "$(zig version)" = "$(cat .zigversion)"
+          zig fmt --check build.zig build.zig.zon src tests
+      - name: Provider and actual CLI
+        run: zig build test check -Doptimize=${{ matrix.optimize }} --summary all
+      - name: Independent package caller
+        working-directory: tests/package
+        run: zig build test -Doptimize=${{ matrix.optimize }} --summary all

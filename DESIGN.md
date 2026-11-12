@@ -37,8 +37,11 @@ Extracted slices borrow source storage. Replacement returns a new allocator-owne
 buffer; release it with that allocator. run owns its loaded/prepared buffers,
 releases them before returning 0/1, and leaves process exit to the caller. Its
 unexpected allocation/IO-writer failures remain error-union returns. The JSON CLI
-uses its process arena only for bounded configuration and arguments. Python is a
-test dependency, not a library or CLI runtime dependency.
+uses its process arena only for bounded configuration and arguments. Acceptance
+tests and release tooling use Zig's standard library. CLI subprocesses run against
+synthetic files in disposable directories, with bounded output and timeouts.
+Release tools inherit the build's exact compiler path and use Git for clean-HEAD
+archives; checksum verification and extraction are implemented in Zig.
 
 The original engine is moved rather than reimplemented. Config validation, dynamic
 file storage, returned status and the small JSON CLI are the added production

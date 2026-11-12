@@ -14,10 +14,11 @@ or browser-store validator. Markers match exact text and must occur once; there
 is no heuristic search through unrelated files or regular-expression replacement.
 
 The CLI reads versions.zon by default, or an explicit --config path. Configuration
-is ZON, parsed at runtime with Zig's standard library; syntax/type errors report
-the config path, line and column. File paths stay relative to the working
-directory. The CLI admits at most 1 MiB of configuration and 256 files of 1 MiB
-each, with up to 256 markers per file. File paths must be unique canonical relative paths.
+is a top-level ZON list of FileSpec entries, without a .files wrapper. It is parsed
+at runtime with Zig's standard library; syntax/type errors report the config path,
+line and column. File paths stay relative to the working directory. The CLI admits
+at most 1 MiB of configuration and 256 files of 1 MiB each, with up to 256 markers
+per file. File paths must be unique canonical relative paths.
 The primary file must have one marker. All selected files are read and every
 replacement prepared before writing. A setter may repair differing valid
 versions; malformed existing versions or markers fail without writes. A reader

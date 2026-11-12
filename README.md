@@ -6,22 +6,20 @@ once. Requires **Zig 0.17.0**, pinned in [.zigversion](.zigversion).
 
 ## Configuration
 
-Create `versions.zon` in the project you want to update:
+Create `versions.zon` as a list of file entries in the project you want to update:
 
 ```zig
 .{
-    .files = .{
-        .{
-            .path = "build.zig.zon",
-            .patterns = .{
-                .{ .prefix = "    .version = \"", .suffix = "\"," },
-            },
+    .{
+        .path = "build.zig.zon",
+        .patterns = .{
+            .{ .prefix = "    .version = \"", .suffix = "\"," },
         },
-        .{
-            .path = "src/version.zig",
-            .patterns = .{
-                .{ .prefix = "pub const version = \"", .suffix = "\";" },
-            },
+    },
+    .{
+        .path = "src/version.zig",
+        .patterns = .{
+            .{ .prefix = "pub const version = \"", .suffix = "\";" },
         },
     },
 }

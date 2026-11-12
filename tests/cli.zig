@@ -6,7 +6,7 @@ const a = std.testing.allocator;
 const io = std.testing.io;
 const paths = [_][]const u8{ "build.zig.zon", "src/version.zig", "docs/releases.txt" };
 const config =
-    \\.{ .files = .{
+    \\.{
     \\    // The first file supplies the current version.
     \\    .{ .path = "build.zig.zon", .patterns = .{.{ .prefix = "version=\"", .suffix = "\";" }} },
     \\    .{ .path = "src/version.zig", .patterns = .{.{ .prefix = "version=\"", .suffix = "\";" }} },
@@ -14,7 +14,7 @@ const config =
     \\        .{ .prefix = "version=\"", .suffix = "\";" },
     \\        .{ .prefix = "archive=", .suffix = ";" },
     \\    } },
-    \\} }
+    \\}
 ;
 
 const Snapshot = struct {
@@ -288,9 +288,7 @@ test "invalid configuration never writes" {
         ".{.{ .path = \"version\", .patterns = .{.{ .prefix = \"v=\", .suffix = \";\" }} }, .{ .path = \"version\", .patterns = .{.{ .prefix = \"v=\", .suffix = \";\" }} }}",
     };
     for (cases) |files| {
-        const bytes = try std.fmt.allocPrint(a, ".{{ .files = {s} }}", .{files});
-        defer a.free(bytes);
-        try f.write("versions.zon", bytes);
+        try f.write("versions.zon", files);
         try f.expectFailure(&.{ "set", "1.2.4" }, "invalid file configuration", false);
     }
 }
@@ -311,7 +309,12 @@ test "usage help and malformed ZON never write" {
     try std.testing.expectEqual(std.process.Child.Term{ .exited = 1 }, missing_config_arg.term);
     try std.testing.expectEqualStrings("", missing_config_arg.stdout);
     try std.testing.expect(std.mem.indexOf(u8, missing_config_arg.stderr, "Usage:") != null);
-    for ([_][]const u8{ ".{", ".{ .unknown = 1 }", ".{ .files = 1 }", ".{ .files = .{}, .typo = true }" }) |bytes| {
+    for ([_][]const u8{
+        ".{",
+        ".{ .files = .{} }",
+        ".{1}",
+        ".{.{ .path = \"version\", .patterns = .{}, .typo = true }}",
+    }) |bytes| {
         try f.write("versions.zon", bytes);
         try f.expectFailure(&.{ "set", "1.2.4" }, "versions.zon:1:", false);
     }

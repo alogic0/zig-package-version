@@ -1,6 +1,5 @@
 const std = @import("std");
 const version = @import("root.zig");
-const Config = struct { files: []const version.FileSpec };
 
 pub fn main(init: std.process.Init) void {
     const status = run(init) catch |err| {
@@ -26,7 +25,7 @@ fn run(init: std.process.Init) !u8 {
     }
     const bytes = try std.Io.Dir.cwd().readFileAllocOptions(init.io, config_path, a, .limited(1024 * 1024), .of(u8), 0);
     var diagnostics: std.zon.parse.Diagnostics = undefined;
-    const config = std.zon.parse.fromSlice(Config, .{
+    const files = std.zon.parse.fromSlice([]const version.FileSpec, .{
         .gpa = init.gpa,
         .arena = a,
         .source = bytes,
@@ -41,7 +40,7 @@ fn run(init: std.process.Init) !u8 {
             return 1;
         },
     };
-    return version.run(init, .{ .files = config.files, .args = commands });
+    return version.run(init, .{ .files = files, .args = commands });
 }
 
 fn usage(init: std.process.Init, help: bool) !u8 {

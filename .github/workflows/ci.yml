@@ -30,12 +30,9 @@ jobs:
       - name: Compiler and formatting
         run: |
           test "$(zig version)" = "$(cat .zigversion)"
-          zig fmt --check build.zig build.zig.zon src tests tools
+          zig fmt --check build.zig build.zig.zon src tests
       - name: Provider and actual CLI
         run: zig build test check -Doptimize=${{ matrix.optimize }} --summary all
       - name: Independent package caller
         working-directory: tests/package
         run: zig build test -Doptimize=${{ matrix.optimize }} --summary all
-      - name: Source distribution and archive dependency (both modes)
-        if: matrix.optimize == 'Debug'
-        run: zig build test-release --summary all

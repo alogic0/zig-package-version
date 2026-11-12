@@ -6,11 +6,15 @@ const a = std.testing.allocator;
 const io = std.testing.io;
 const paths = [_][]const u8{ "build.zig.zon", "src/version.zig", "docs/releases.txt" };
 const config =
-    \\{"files":[
-    \\  {"path":"build.zig.zon","patterns":[{"prefix":"version=\"","suffix":"\";"}]},
-    \\  {"path":"src/version.zig","patterns":[{"prefix":"version=\"","suffix":"\";"}]},
-    \\  {"path":"docs/releases.txt","patterns":[{"prefix":"version=\"","suffix":"\";"},{"prefix":"archive=","suffix":";"}]}
-    \\]}
+    \\.{ .files = .{
+    \\    // The first file supplies the current version.
+    \\    .{ .path = "build.zig.zon", .patterns = .{.{ .prefix = "version=\"", .suffix = "\";" }} },
+    \\    .{ .path = "src/version.zig", .patterns = .{.{ .prefix = "version=\"", .suffix = "\";" }} },
+    \\    .{ .path = "docs/releases.txt", .patterns = .{
+    \\        .{ .prefix = "version=\"", .suffix = "\";" },
+    \\        .{ .prefix = "archive=", .suffix = ";" },
+    \\    } },
+    \\} }
 ;
 
 const Snapshot = struct {
@@ -39,7 +43,7 @@ const Fixture = struct {
         if (builtin.os.tag != .linux) return error.SkipZigTest;
         var self: Fixture = .{ .temp = std.testing.tmpDir(.{}) };
         errdefer self.temp.cleanup();
-        try self.write("versions.json", config);
+        try self.write("versions.zon", config);
         try self.temp.dir.createDirPath(io, "src");
         try self.temp.dir.createDirPath(io, "docs");
         for (paths, 0..) |path, index| {
@@ -85,7 +89,7 @@ const Fixture = struct {
         var argv: std.ArrayList([]const u8) = .empty;
         defer argv.deinit(a);
         if (restrictive_umask) try argv.append(a, options.umask_runner);
-        try argv.appendSlice(a, &.{ options.binary, "--config", "versions.json" });
+        try argv.appendSlice(a, &.{ options.binary, "--config", "versions.zon" });
         try argv.appendSlice(a, args);
         return capture(self.temp.dir, argv.items);
     }
@@ -277,29 +281,83 @@ test "invalid configuration never writes" {
     var f = try Fixture.init();
     defer f.temp.cleanup();
     const cases = [_][]const u8{
-        "[]",
-        "[{\"path\":\"version\",\"patterns\":[]}]",
-        "[{\"path\":\"../version\",\"patterns\":[{\"prefix\":\"v=\",\"suffix\":\";\"}]}]",
-        "[{\"path\":\"version\",\"patterns\":[{\"prefix\":\"\",\"suffix\":\";\"}]}]",
-        "[{\"path\":\"version\",\"patterns\":[{\"prefix\":\"v=\",\"suffix\":\";\"}]},{\"path\":\"version\",\"patterns\":[{\"prefix\":\"v=\",\"suffix\":\";\"}]}]",
+        ".{}",
+        ".{.{ .path = \"version\", .patterns = .{} }}",
+        ".{.{ .path = \"../version\", .patterns = .{.{ .prefix = \"v=\", .suffix = \";\" }} }}",
+        ".{.{ .path = \"version\", .patterns = .{.{ .prefix = \"\", .suffix = \";\" }} }}",
+        ".{.{ .path = \"version\", .patterns = .{.{ .prefix = \"v=\", .suffix = \";\" }} }, .{ .path = \"version\", .patterns = .{.{ .prefix = \"v=\", .suffix = \";\" }} }}",
     };
     for (cases) |files| {
-        const bytes = try std.fmt.allocPrint(a, "{{\"files\":{s}}}", .{files});
+        const bytes = try std.fmt.allocPrint(a, ".{{ .files = {s} }}", .{files});
         defer a.free(bytes);
-        try f.write("versions.json", bytes);
+        try f.write("versions.zon", bytes);
         try f.expectFailure(&.{ "set", "1.2.4" }, "invalid file configuration", false);
     }
 }
 
-test "usage help and bad JSON" {
+test "usage help and malformed ZON never write" {
     var f = try Fixture.init();
     defer f.temp.cleanup();
     try f.expectFailure(&.{ "bump", "patch" }, "usage: version", false);
+    try f.temp.dir.deleteFile(io, "versions.zon");
     const help = try capture(f.temp.dir, &.{ options.binary, "--help" });
     defer freeResult(help);
     try std.testing.expectEqual(std.process.Child.Term{ .exited = 0 }, help.term);
     try std.testing.expectEqualStrings("", help.stderr);
     try std.testing.expect(std.mem.indexOf(u8, help.stdout, "--config") != null);
-    try f.write("versions.json", "{\"unknown\":1}");
-    try f.expectFailure(&.{}, "package-version:", false);
+    try std.testing.expect(std.mem.indexOf(u8, help.stdout, "versions.zon") != null);
+    const missing_config_arg = try capture(f.temp.dir, &.{ options.binary, "--config" });
+    defer freeResult(missing_config_arg);
+    try std.testing.expectEqual(std.process.Child.Term{ .exited = 1 }, missing_config_arg.term);
+    try std.testing.expectEqualStrings("", missing_config_arg.stdout);
+    try std.testing.expect(std.mem.indexOf(u8, missing_config_arg.stderr, "Usage:") != null);
+    for ([_][]const u8{ ".{", ".{ .unknown = 1 }", ".{ .files = 1 }", ".{ .files = .{}, .typo = true }" }) |bytes| {
+        try f.write("versions.zon", bytes);
+        try f.expectFailure(&.{ "set", "1.2.4" }, "versions.zon:1:", false);
+    }
+}
+
+test "default versions.zon supports get and set without config arguments" {
+    var f = try Fixture.init();
+    defer f.temp.cleanup();
+    const before = try f.snapshot();
+    defer before.deinit();
+    const get = try capture(f.temp.dir, &.{options.binary});
+    defer freeResult(get);
+    try expectSuccess(get, "1.2.3\n");
+    const unchanged = try f.snapshot();
+    defer unchanged.deinit();
+    try before.expectEqual(unchanged);
+    const set = try capture(f.temp.dir, &.{ options.binary, "set", "1.2.4" });
+    defer freeResult(set);
+    try expectSuccess(set, "package version: 1.2.3 -> 1.2.4\n");
+    const after = try capture(f.temp.dir, &.{ options.binary, "get" });
+    defer freeResult(after);
+    try expectSuccess(after, "1.2.4\n");
+}
+
+test "config override keeps file paths relative to the working directory" {
+    var f = try Fixture.init();
+    defer f.temp.cleanup();
+    try f.temp.dir.createDirPath(io, "config");
+    try f.write("config/project.zon", config);
+    try f.write("versions.zon", "invalid default config must not be read");
+    const set = try capture(f.temp.dir, &.{ options.binary, "--config", "config/project.zon", "set", "1.2.4" });
+    defer freeResult(set);
+    try expectSuccess(set, "package version: 1.2.3 -> 1.2.4\n");
+    const get = try capture(f.temp.dir, &.{ options.binary, "--config", "config/project.zon", "get" });
+    defer freeResult(get);
+    try expectSuccess(get, "1.2.4\n");
+}
+
+test "missing and oversized ZON configs fail before writing" {
+    var f = try Fixture.init();
+    defer f.temp.cleanup();
+    try f.temp.dir.deleteFile(io, "versions.zon");
+    try f.expectFailure(&.{ "set", "1.2.4" }, "FileNotFound", false);
+    const bytes = try a.alloc(u8, 1024 * 1024 + 1);
+    defer a.free(bytes);
+    @memset(bytes, ' ');
+    try f.write("versions.zon", bytes);
+    try f.expectFailure(&.{ "set", "1.2.4" }, "StreamTooLong", false);
 }

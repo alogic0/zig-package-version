@@ -22,6 +22,12 @@ Create `versions.zon` as a list of file entries in the project you want to updat
             .{ .prefix = "pub const version = \"", .suffix = "\";" },
         },
     },
+    .{
+        .path = "docs/release.md",
+        .patterns = .{
+            .{ .prefix = "**Version:** `", .suffix = "`" },
+        },
+    },
 }
 ```
 
@@ -29,6 +35,15 @@ Add an entry for each file that contains the version. Each pattern identifies th
 text immediately before and after it. The first file supplies the current version
 and must have one pattern; other files can have several. Paths are relative to
 the working directory. ZON comments and trailing commas are supported.
+
+The Markdown entry matches a line like this in `docs/release.md`:
+
+```markdown
+**Version:** `1.2.3`
+```
+
+File extensions do not affect matching. Each prefix must occur once in its file;
+the updater changes only the version between that prefix and its suffix.
 
 ## Run
 

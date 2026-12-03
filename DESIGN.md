@@ -1,6 +1,6 @@
 # Package-version boundary
 
-One std-only Zig 0.17.0 owner replaces repeated version-sync engines. The
+One std-only Zig 0.17.1 owner replaces repeated version-sync engines. The
 library exports Pattern, FileSpec, Options, validation, borrowed marker
 extraction, owned replacement and a CLI-oriented run function returning status.
 Consumers retain exact file/marker lists, primary-file choice (first entry),
@@ -51,4 +51,4 @@ surface. Standalone consumers vendor exact upstream source and digest receipts;
 they keep `zig run tools/package_version.zig` without a sibling checkout or
 changing application build-module graphs. Independent package callers use the
 exported module. Qualification initially covers Linux x86_64 and the exact
-installed 0.17.0 compiler; other toolchains/platforms need separate evidence.
+installed 0.17.1 compiler; other toolchains/platforms need separate evidence.

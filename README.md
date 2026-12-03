@@ -2,7 +2,7 @@
 
 A small Zig program that updates a package version everywhere you list it.
 Put the files and exact version markers in `versions.zon`, then set the version
-once. Requires **Zig 0.17.0**, pinned in [.zigversion](.zigversion).
+once. Requires **Zig 0.17.1**, pinned in [.zigversion](.zigversion).
 
 ## Configuration
 

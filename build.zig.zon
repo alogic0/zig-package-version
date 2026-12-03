@@ -2,7 +2,7 @@
     .name = .package_version,
     .fingerprint = 0x3047b64fc1fecad7,
     .version = "0.1.0",
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{},
     .paths = .{ "build.zig", "build.zig.zon", ".zigversion", "src", "tests", "README.md", "DESIGN.md", "LICENSE", "NOTICE" },
 }

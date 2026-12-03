@@ -2,7 +2,7 @@
     .name = .version_consumer,
     .fingerprint = 0x1ca16b2f0450ec6d,
     .version = "0.0.0",
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{ .package_version = .{ .path = "../.." } },
     .paths = .{ "build.zig", "build.zig.zon", "main.zig" },
 }
